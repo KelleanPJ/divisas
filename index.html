@@ -61,21 +61,6 @@
     }
     .dot.ok { background: #16a34a; }
     .dot.err { background: #f59e0b; }
-    .offline {
-      display: none;
-      background: #fff7ed;
-      border: 1.5px solid #fdba74;
-      color: #7c2d12;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin: -4px 0 18px;
-      font-size: 0.85rem;
-      line-height: 1.4;
-    }
-    .offline.on { display: block; }
-    .offline b { display: block; font-size: 0.95rem; margin-bottom: 4px; }
-    .offline .when { font-weight: 600; }
-    .offline .rates { margin-top: 6px; white-space: pre-line; }
     .field { margin-bottom: 14px; }
     label {
       display: flex;
@@ -151,11 +136,6 @@
     <span id="statusText">Iniciando...</span>
   </div>
 
-  <div class="offline" id="offline" role="alert">
-    <b>⚠️ Sin conexión</b>
-    <div id="offlineMsg"></div>
-    <div class="rates" id="offlineRates"></div>
-  </div>
 
   <div class="field">
     <label for="usd"><span>🇺🇸 Dólar Estadounidense</span><span>USD</span></label>
@@ -321,18 +301,10 @@
     return '1 US$ = € ' + fmt(r.eur, 3) + ' · S/ ' + fmt(r.pen, 3) + ' · $' + fmt(r.clp, 0) +
            '\n1 € = US$ ' + fmt(1 / r.eur, 3) + ' · S/ ' + fmt(r.pen / r.eur, 3) + ' · $' + fmt(r.clp / r.eur, 0);
   }
-  function longDate(ts, withTime) {
-    var d = new Date(ts);
-    if (isNaN(d)) return '';
-    var o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-    if (withTime !== false) { o.hour = '2-digit'; o.minute = '2-digit'; }
-    return d.toLocaleString('es-CL', o);
+  function stamp(ts) {
+    var d = new Date(ts), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + 'h';
   }
-  function shortDate(ts) {
-    var d = new Date(ts);
-    return isNaN(d) ? '' : d.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
-  }
-  function showOffline(on) { $('offline').classList.toggle('on', on); }
   function whenText(ts) {
     if (!ts) return '';
     var d = new Date(ts);
@@ -397,7 +369,6 @@
         eur: rateInputs.eur.value, pen: rateInputs.pen.value, clp: rateInputs.clp.value,
         fetched: Date.now(), published: r.time ? new Date(r.time).getTime() : null
       }));
-      showOffline(false);
       var when = whenText(r.time);
       setStatus('ok', 'En línea' + (when ? ' · tasa publicada ' + when : ''));
       if (CUR.some(function (c) { return inputs[c].value !== ''; })) convertFrom(lastEdited);
@@ -407,22 +378,10 @@
       if (last && last.fetched) {
         ['eur', 'pen', 'clp'].forEach(function (c) { if (parseFloat(last[c]) > 0) rateInputs[c].value = last[c]; });
         if (CUR.some(function (c) { return inputs[c].value !== ''; })) convertFrom(lastEdited);
-        $('offlineMsg').innerHTML = '';
-        var m = document.createElement('span');
-        m.appendChild(document.createTextNode('No se pudo conectar para obtener el tipo de cambio de hoy. Se usa el último registrado con conexión, el '));
-        var w = document.createElement('span'); w.className = 'when'; w.textContent = longDate(last.fetched);
-        m.appendChild(w); if (!/\.$/.test(w.textContent)) m.appendChild(document.createTextNode('.'));
-        if (last.published) m.appendChild(document.createTextNode(' Tasa publicada el ' + longDate(last.published, false) + '.'));
-        $('offlineMsg').appendChild(m);
-        $('offlineRates').textContent = ratesLine();
-        setStatus('err', 'Sin conexión · tipo de cambio del ' + shortDate(last.fetched), true);
+        setStatus('err', 'Sin conexión. Última actualización ' + stamp(last.fetched));
       } else {
-        $('offlineMsg').textContent = 'No se pudo conectar y todavía no hay un tipo de cambio guardado. ' +
-          'Los valores que ves son aproximados. Conéctate a internet y toca ↻ Actualizar.';
-        $('offlineRates').textContent = ratesLine();
-        setStatus('err', 'Sin conexión · valores aproximados', true);
+        setStatus('err', 'Sin conexión. Sin actualizaciones previas');
       }
-      showOffline(true);
     }).then(function () {
       busy = false;
       $('btnRefresh').disabled = false;
@@ -445,7 +404,7 @@
   // Cuando vuelve la conexión, actualiza sola; si se corta, avisa.
   window.addEventListener('online', fetchRates);
   window.addEventListener('offline', function () {
-    if (!$('offline').classList.contains('on')) fetchRates();
+    fetchRates();
   });
 
   // Al volver a la app después de un rato, actualiza sola.
