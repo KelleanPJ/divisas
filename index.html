@@ -12,6 +12,11 @@
   <link id="apple-icon" rel="apple-touch-icon">
   <link id="fav-icon" rel="icon" type="image/png">
   <link id="pwa-manifest" rel="manifest">
+  <script>
+    try { if (localStorage.getItem('theme') === 'dark' ||
+      (!localStorage.getItem('theme') && matchMedia('(prefers-color-scheme: dark)').matches))
+      document.documentElement.classList.add('dark'); } catch (e) {}
+  </script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -20,6 +25,23 @@
       --muted: #64748b;
       --border: #cbd5e1;
       --accent: #2563eb;
+      --field: #ffffff;
+      --line: #e2e8f0;
+      --btn: #e2e8f0;
+      --shadow: rgba(0,0,0,0.06);
+    }
+    html.dark {
+      --bg: #0b1120;
+      --card: #172033;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --field: #0f172a;
+      --line: #263248;
+      --btn: #263248;
+      --shadow: rgba(0,0,0,0.4);
+      color-scheme: dark;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -39,7 +61,7 @@
       max-width: 420px;
       padding: 24px;
       border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+      box-shadow: 0 10px 25px var(--shadow);
     }
     h1 { font-size: 1.25rem; margin: 0 0 6px; }
     .status {
@@ -75,7 +97,7 @@
       border: 1.5px solid var(--border);
       border-radius: 10px;
       padding: 0 12px;
-      background: #fff;
+      background: var(--field);
       transition: border-color 0.2s;
     }
     .input-wrap:focus-within { border-color: var(--accent); }
@@ -92,7 +114,7 @@
     }
     details {
       margin-top: 18px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--line);
       padding-top: 12px;
       font-size: 0.85rem;
     }
@@ -107,17 +129,27 @@
     .rates-grid .input-wrap { padding: 0 8px; }
     .rates-grid input { font-size: 0.95rem; padding: 8px 0; }
     .hint { color: var(--muted); font-size: 0.75rem; margin: 10px 0 0; }
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 14px;
-    }
+    .actions { margin-top: 14px; }
+    .actions button { width: 100%; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .head h1 { margin: 0; }
+    .switch { display: flex; align-items: center; justify-content: flex-start; margin: 0; position: relative; gap: 6px; font-size: 0.95rem; cursor: pointer; user-select: none; }
+    .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .track { width: 44px; height: 26px; border-radius: 13px; background: var(--border); position: relative; transition: background .2s; }
+    .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+      background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+    .switch input:checked + .track { background: var(--accent); }
+    .switch input:checked + .track::after { transform: translateX(18px); }
+    .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #statusText { flex: 1; }
+    .refresh { background: none; padding: 0 2px; font-size: 1.1rem; line-height: 1; color: var(--accent); flex-shrink: 0; }
+    .refresh.spin { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     button {
       padding: 12px;
       border: none;
       border-radius: 8px;
-      background: #e2e8f0;
+      background: var(--btn);
       color: var(--text);
       font-weight: 600;
       font-size: 0.95rem;
@@ -130,10 +162,14 @@
 <body>
 
 <div class="card">
-  <h1>Comparador de Divisas</h1>
+  <div class="head">
+    <h1>Comparador de Divisas</h1>
+    <label class="switch" title="Modo oscuro">🌙<input type="checkbox" id="darkSwitch" aria-label="Modo oscuro"><span class="track"></span></label>
+  </div>
   <div class="status">
     <span class="dot" id="dot"></span>
     <span id="statusText">Iniciando...</span>
+    <button type="button" class="refresh" id="btnRefresh" aria-label="Actualizar tipo de cambio" title="Actualizar">↻</button>
   </div>
 
 
@@ -185,12 +221,11 @@
         <div class="input-wrap"><input type="number" id="rateClp" value="1033" step="1" inputmode="decimal"></div>
       </div>
     </div>
-    <p class="hint">Se llenan solas al actualizar. Si las cambias a mano, se usan hasta la próxima actualización.</p>
+    <p class="hint">Se llenan solas al conectarse. Si las cambias a mano, se usan hasta la próxima actualización.</p>
   </details>
 
   <div class="actions">
     <button type="button" id="btnClear">Limpiar</button>
-    <button type="button" class="primary" id="btnRefresh">↻ Actualizar</button>
   </div>
 </div>
 
@@ -355,6 +390,7 @@
     if (busy) return;
     busy = true;
     $('btnRefresh').disabled = true;
+    $('btnRefresh').classList.add('spin');
     dot.className = 'dot';
     statusText.textContent = 'Actualizando cotización...';
 
@@ -385,6 +421,7 @@
     }).then(function () {
       busy = false;
       $('btnRefresh').disabled = false;
+      $('btnRefresh').classList.remove('spin');
     });
   }
 
@@ -399,6 +436,19 @@
     });
   });
   $('btnClear').addEventListener('click', limpiar);
+
+  // Modo oscuro
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  function applyTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    $('darkSwitch').checked = dark;
+    themeMeta.setAttribute('content', dark ? '#0b1120' : '#2563eb');
+  }
+  applyTheme(document.documentElement.classList.contains('dark'));
+  $('darkSwitch').addEventListener('change', function () {
+    applyTheme(this.checked);
+    store('theme', this.checked ? 'dark' : 'light');
+  });
   $('btnRefresh').addEventListener('click', fetchRates);
 
   // Cuando vuelve la conexión, actualiza sola; si se corta, avisa.
