@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Divisas">
+  <title>Comparador USD / EUR / PEN / CLP</title>
+  <link id="apple-icon" rel="apple-touch-icon">
+  <link id="fav-icon" rel="icon" type="image/png">
+  <link id="pwa-manifest" rel="manifest">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    }
+    .card {
+      background: var(--card);
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; }
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0 0 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.35;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+    .dot.ok { background: #16a34a; }
+    .dot.err { background: #f59e0b; }
+    .field { margin-bottom: 14px; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+    .input-wrap:focus-within { border-color: var(--accent); }
+    .prefix { font-weight: 700; color: var(--muted); margin-right: 8px; }
+    input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-size: 1.15rem;
+      padding: 12px 0;
+      font-weight: 600;
+      color: var(--text);
+      background: transparent;
+    }
+    details {
+      margin-top: 18px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 12px;
+      font-size: 0.85rem;
+    }
+    summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    .rates-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .rates-grid label { font-size: 0.75rem; }
+    .rates-grid .input-wrap { padding: 0 8px; }
+    .rates-grid input { font-size: 0.95rem; padding: 8px 0; }
+    .hint { color: var(--muted); font-size: 0.75rem; margin: 10px 0 0; }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    button {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #fff; }
+    button:disabled { opacity: .6; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Comparador de Divisas</h1>
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <span id="statusText">Iniciando...</span>
+  </div>
+
+  <div class="field">
+    <label for="usd"><span>🇺🇸 Dólar Estadounidense</span><span>USD</span></label>
+    <div class="input-wrap">
+      <span class="prefix">US$</span>
+      <input type="number" id="usd" placeholder="0.00" step="any" inputmode="decimal">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="eur"><span>🇪🇺 Euro</span><span>EUR</span></label>
+    <div class="input-wrap">
+      <span class="prefix">€</span>
+      <input type="number" id="eur" placeholder="0.00" step="any" inputmode="decimal">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="pen"><span>🇵🇪 Sol Peruano</span><span>PEN</span></label>
+    <div class="input-wrap">
+      <span class="prefix">S/</span>
+      <input type="number" id="pen" placeholder="0.00" step="any" inputmode="decimal">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="clp"><span>🇨🇱 Peso Chileno</span><span>CLP</span></label>
+    <div class="input-wrap">
+      <span class="prefix">$</span>
+      <input type="number" id="clp" placeholder="0" step="any" inputmode="decimal">
+    </div>
+  </div>
+
+  <details>
+    <summary>⚙️ Ver o editar tasas (1 USD)</summary>
+    <div class="rates-grid">
+      <div>
+        <label for="rateEur">USD → EUR</label>
+        <div class="input-wrap"><input type="number" id="rateEur" value="0.86" step="0.001" inputmode="decimal"></div>
+      </div>
+      <div>
+        <label for="ratePen">USD → PEN</label>
+        <div class="input-wrap"><input type="number" id="ratePen" value="3.48" step="0.01" inputmode="decimal"></div>
+      </div>
+      <div>
+        <label for="rateClp">USD → CLP</label>
+        <div class="input-wrap"><input type="number" id="rateClp" value="1033" step="1" inputmode="decimal"></div>
+      </div>
+    </div>
+    <p class="hint">Se llenan solas al actualizar. Si las cambias a mano, se usan hasta la próxima actualización.</p>
+  </details>
+
+  <div class="actions">
+    <button type="button" id="btnClear">Limpiar</button>
+    <button type="button" class="primary" id="btnRefresh">↻ Actualizar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Ícono y manifiesto (todo dentro de este archivo) ----------
+  // Se dibuja el ícono en PNG, porque Android e iPhone no aceptan bien íconos SVG para instalar.
+  function makeIcon(size, maskable) {
+    var c = document.createElement('canvas');
+    c.width = c.height = size;
+    var x = c.getContext('2d');
+    x.fillStyle = '#2563eb';
+    if (maskable) {
+      x.fillRect(0, 0, size, size);
+    } else {
+      var r = size * 0.22;
+      x.beginPath();
+      x.moveTo(r, 0); x.arcTo(size, 0, size, size, r); x.arcTo(size, size, 0, size, r);
+      x.arcTo(0, size, 0, 0, r); x.arcTo(0, 0, size, 0, r); x.closePath(); x.fill();
+    }
+    x.fillStyle = '#ffffff';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = 'bold ' + Math.round(size * (maskable ? 0.36 : 0.46)) + 'px system-ui, -apple-system, Roboto, Arial, sans-serif';
+    x.fillText('$€', size / 2, size * 0.53);
+    return c.toDataURL('image/png');
+  }
+
+  var icon192 = makeIcon(192, false);
+  var icon512 = makeIcon(512, false);
+  var iconMask = makeIcon(512, true);
+  document.getElementById('apple-icon').href = makeIcon(180, true);
+  document.getElementById('fav-icon').href = icon192;
+
+  var base = location.href.split('#')[0].split('?')[0];
+  var manifest = {
+    name: 'Comparador USD / EUR / PEN / CLP',
+    short_name: 'Divisas',
+    id: base,
+    start_url: base,
+    scope: base.replace(/[^/]*$/, ''),
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#f4f6f9',
+    theme_color: '#2563eb',
+    icons: [
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: iconMask, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ]
+  };
+  document.getElementById('pwa-manifest').href =
+    'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+
+  // ---------- Conversor ----------
+  var CUR = ['usd', 'eur', 'pen', 'clp'];
+  var DECIMALS = { usd: 2, eur: 2, pen: 2, clp: 0 };
+  var DEFAULT_RATES = { usd: 1, eur: 0.86, pen: 3.48, clp: 1033 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var inputs = {}; CUR.forEach(function (c) { inputs[c] = $(c); });
+  var rateInputs = { eur: $('rateEur'), pen: $('ratePen'), clp: $('rateClp') };
+  var dot = $('dot'), statusText = $('statusText');
+  var lastEdited = 'usd';
+
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  ['eur', 'pen', 'clp'].forEach(function (c) {
+    var saved = read('rate_' + c) || (c === 'pen' ? read('ratePen') : c === 'clp' ? read('rateClp') : null);
+    if (saved && parseFloat(saved) > 0) rateInputs[c].value = saved;
+  });
+
+  function getRates() {
+    var r = { usd: 1 };
+    ['eur', 'pen', 'clp'].forEach(function (c) {
+      var v = parseFloat(rateInputs[c].value);
+      r[c] = v > 0 ? v : DEFAULT_RATES[c];
+    });
+    return r;
+  }
+
+  function round(val, d) { var p = Math.pow(10, d); return Math.round(val * p) / p; }
+
+  function convertFrom(source) {
+    lastEdited = source;
+    var rates = getRates();
+    var amount = parseFloat(inputs[source].value);
+    if (isNaN(amount)) {
+      CUR.forEach(function (c) { if (c !== source) inputs[c].value = ''; });
+      return;
+    }
+    var usd = amount / rates[source];
+    CUR.forEach(function (c) {
+      if (c !== source) inputs[c].value = round(usd * rates[c], DECIMALS[c]);
+    });
+  }
+
+  function limpiar() { CUR.forEach(function (c) { inputs[c].value = ''; }); }
+
+  function fmt(n, d) {
+    return Number(n).toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function ratesLine() {
+    var r = getRates();
+    return '1 US$ = € ' + fmt(r.eur, 3) + ' · S/ ' + fmt(r.pen, 3) + ' · $' + fmt(r.clp, 0) +
+           '\n1 € = US$ ' + fmt(1 / r.eur, 3) + ' · S/ ' + fmt(r.pen / r.eur, 3) + ' · $' + fmt(r.clp / r.eur, 0);
+  }
+  function whenText(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d)) return '';
+    return d.toLocaleString('es-CL', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+  function setStatus(state, title) {
+    dot.className = 'dot' + (state ? ' ' + state : '');
+    statusText.textContent = '';
+    var b = document.createElement('div'); b.textContent = title;
+    var s = document.createElement('div'); s.textContent = ratesLine(); s.style.whiteSpace = 'pre-line';
+    statusText.appendChild(b); statusText.appendChild(s);
+  }
+
+  function getJSON(url) {
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (res) { clearTimeout(t); if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .catch(function (e) { clearTimeout(t); throw e; });
+  }
+
+  // Fuente 1: open.er-api.com · Fuente 2 (respaldo): fawazahmed0/currency-api
+  function fromSource1() {
+    return getJSON('https://open.er-api.com/v6/latest/USD').then(function (d) {
+      var r = d && d.rates;
+      if (!r || !r.EUR || !r.PEN || !r.CLP) throw new Error('Sin datos');
+      return { eur: r.EUR, pen: r.PEN, clp: r.CLP, time: d.time_last_update_unix ? d.time_last_update_unix * 1000 : null };
+    });
+  }
+  function fromSource2() {
+    var paths = [
+      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
+      'https://latest.currency-api.pages.dev/v1/currencies/usd.json'
+    ];
+    function tryAt(i) {
+      return getJSON(paths[i]).then(function (d) {
+        var r = d && d.usd;
+        if (!r || !r.eur || !r.pen || !r.clp) throw new Error('Sin datos');
+        return { eur: r.eur, pen: r.pen, clp: r.clp, time: d.date ? d.date + 'T12:00:00Z' : null };
+      }).catch(function (e) { if (i + 1 < paths.length) return tryAt(i + 1); throw e; });
+    }
+    return tryAt(0);
+  }
+
+  var busy = false;
+  function fetchRates() {
+    if (busy) return;
+    busy = true;
+    $('btnRefresh').disabled = true;
+    dot.className = 'dot';
+    statusText.textContent = 'Actualizando cotización...';
+
+    fromSource1().catch(fromSource2).then(function (r) {
+      rateInputs.eur.value = round(r.eur, 4);
+      rateInputs.pen.value = round(r.pen, 3);
+      rateInputs.clp.value = round(r.clp, 2);
+      ['eur', 'pen', 'clp'].forEach(function (c) { store('rate_' + c, rateInputs[c].value); });
+      store('rates_time', String(Date.now()));
+      var when = whenText(r.time);
+      setStatus('ok', 'En línea' + (when ? ' · tasa publicada ' + when : ''));
+      if (CUR.some(function (c) { return inputs[c].value !== ''; })) convertFrom(lastEdited);
+    }).catch(function () {
+      var saved = read('rates_time');
+      var when = saved ? whenText(Number(saved)) : '';
+      setStatus('err', when
+        ? 'Sin conexión · usando las últimas tasas obtenidas (' + when + ')'
+        : 'Sin conexión · tasas aproximadas de respaldo, no son las de hoy. Toca ↻ Actualizar con internet.');
+    }).then(function () {
+      busy = false;
+      $('btnRefresh').disabled = false;
+    });
+  }
+
+  CUR.forEach(function (c) {
+    inputs[c].addEventListener('input', function () { convertFrom(c); });
+  });
+  ['eur', 'pen', 'clp'].forEach(function (c) {
+    rateInputs[c].addEventListener('input', function () {
+      if (parseFloat(rateInputs[c].value) > 0) store('rate_' + c, rateInputs[c].value);
+      convertFrom(lastEdited);
+      setStatus('', 'Tasas editadas a mano');
+    });
+  });
+  $('btnClear').addEventListener('click', limpiar);
+  $('btnRefresh').addEventListener('click', fetchRates);
+
+  // Al volver a la app después de un rato, actualiza sola.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    var t = Number(read('rates_time') || 0);
+    if (Date.now() - t > 30 * 60 * 1000) fetchRates();
+  });
+
+  fetchRates();
+})();
+</script>
+</body>
+</html>
